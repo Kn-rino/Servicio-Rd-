@@ -1,0 +1,213 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidCategory(category) {
+      return category in [
+        'ELECTRICIDAD',
+        'PLOMERIA',
+        'AIRE_ACONDICIONADO',
+        'LIMPIEZA',
+        'PINTURA',
+        'CARPINTERIA',
+        'ALBANILERIA',
+        'JARDINERIA',
+        'MUDANZAS',
+        'MECANICA',
+        'ELECTRODOMESTICOS'
+      ];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('city' in data) || (data.city is string && data.city.size() <= 60)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidServiceListing(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.providerName is string && data.providerName.size() >= 2 && data.providerName.size() <= 80 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.city is string && data.city.size() >= 2 && data.city.size() <= 60 &&
+             data.description is string && data.description.size() >= 10 && data.description.size() <= 600 &&
+             data.businessWhatsapp is string && data.businessWhatsapp.size() >= 10 && data.businessWhatsapp.size() <= 20 &&
+             data.priceFromDop is int && data.priceFromDop >= 100 && data.priceFromDop <= 1000000 &&
+             data.priceUnit is string && data.priceUnit in ['POR_SERVICIO', 'POR_HORA', 'DESDE', 'A_CONVENIR'] &&
+             data.visibility is string && data.visibility in ['PUBLIC', 'PRIVATE'] &&
+             data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5 &&
+             data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 100000 &&
+             data.verified is bool &&
+             data.featured is bool &&
+             (!('experienceYears' in data) || (data.experienceYears is int && data.experienceYears >= 0 && data.experienceYears <= 70)) &&
+             (!('responseTime' in data) || (data.responseTime is string && data.responseTime.size() <= 40)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFavorite(data) {
+      return data.serviceId is string && data.serviceId.size() >= 1 && data.serviceId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.providerName is string && data.providerName.size() >= 1 && data.providerName.size() <= 80 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 60 &&
+             data.priceFromDop is int && data.priceFromDop >= 100 && data.priceFromDop <= 1000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidContract(data) {
+      return data.serviceId is string && data.serviceId.size() >= 1 && data.serviceId.size() <= 128 &&
+             data.serviceTitle is string && data.serviceTitle.size() >= 1 && data.serviceTitle.size() <= 100 &&
+             data.providerName is string && data.providerName.size() >= 1 && data.providerName.size() <= 80 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 60 &&
+             data.businessWhatsapp is string && data.businessWhatsapp.size() >= 10 && data.businessWhatsapp.size() <= 20 &&
+             data.priceFromDop is int && data.priceFromDop >= 100 && data.priceFromDop <= 1000000 &&
+             data.status is string && data.status in ['CONTACTED', 'HIRED', 'COMPLETED'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Private User Profile + User-Scoped Subcollections
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'city', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'city', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // User's saved favorite services
+      match /favorites/{serviceId} {
+        allow get: if isOwner(userId) && isValidId(serviceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(serviceId) &&
+                         incoming().serviceId == serviceId &&
+                         incoming().keys().hasAll(['serviceId', 'title', 'providerName', 'category', 'city', 'priceFromDop', 'createdAt']) &&
+                         incoming().keys().hasOnly(['serviceId', 'title', 'providerName', 'category', 'city', 'priceFromDop', 'createdAt']) &&
+                         isValidFavorite(incoming());
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(serviceId);
+      }
+
+      // User's WhatsApp inquiries and hiring tracking
+      match /contracts/{contractId} {
+        allow get: if isOwner(userId) && isValidId(contractId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(contractId) &&
+                         incoming().status == 'CONTACTED' &&
+                         incoming().keys().hasAll(['serviceId', 'serviceTitle', 'providerName', 'category', 'city', 'businessWhatsapp', 'priceFromDop', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['serviceId', 'serviceTitle', 'providerName', 'category', 'city', 'businessWhatsapp', 'priceFromDop', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidContract(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(contractId) &&
+                         isValidContract(incoming()) &&
+                         existing().status != 'COMPLETED' &&
+                         incoming().serviceId == existing().serviceId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(contractId);
+      }
+    }
+
+    // Shared Marketplace Service Listings
+    match /services/{serviceId} {
+      allow get: if isSignedIn() &&
+                    isValidId(serviceId) &&
+                    (existing().visibility == 'PUBLIC' || existing().userId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (existing().visibility == 'PUBLIC' || existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(serviceId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().verified == false &&
+                       incoming().featured == false &&
+                       incoming().reviewCount == 0 &&
+                       incoming().keys().hasAll([
+                         'userId', 'providerName', 'title', 'category', 'city',
+                         'description', 'businessWhatsapp', 'priceFromDop', 'priceUnit',
+                         'visibility', 'ratingAvg', 'reviewCount', 'verified',
+                         'featured', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'providerName', 'title', 'category', 'city',
+                         'description', 'businessWhatsapp', 'priceFromDop', 'priceUnit',
+                         'visibility', 'ratingAvg', 'reviewCount', 'verified',
+                         'featured', 'experienceYears', 'responseTime', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidServiceListing(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(serviceId) &&
+                       isValidServiceListing(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().verified == existing().verified &&
+                       incoming().featured == existing().featured &&
+                       incoming().ratingAvg == existing().ratingAvg &&
+                       incoming().reviewCount == existing().reviewCount &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'providerName', 'title', 'category', 'city', 'description',
+                         'businessWhatsapp', 'priceFromDop', 'priceUnit', 'visibility',
+                         'experienceYears', 'responseTime', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(serviceId) &&
+                       existing().userId == request.auth.uid;
+    }
+  }
+}

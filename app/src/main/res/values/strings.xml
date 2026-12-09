@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">ServicioRD</string>
+    <string name="tagline_marketplace">Servicios confiables en toda República Dominicana</string>
+    <string name="search_placeholder">¿Qué servicio necesitas hoy?</string>
+    <string name="btn_publish_service">Publicar un Servicio</string>
+    <string name="btn_continue_google">Continuar con Google</string>
+    <string name="btn_contact_whatsapp">Contactar por WhatsApp</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_explore">Explorar</string>
+    <string name="nav_publish">Publicar</string>
+    <string name="nav_saved">Mi Espacio</string>
+    <string name="section_categories">Categorías</string>
+    <string name="section_featured_pros">Profesionales Destacados</string>
+    <string name="section_popular_services">Servicios Populares</string>
+    <string name="section_how_it_works">Cómo Funciona</string>
+    <string name="step_1_title">1. Busca</string>
+    <string name="step_1_desc">Explora cientos de técnicos y especialistas verificados por categoría y ciudad.</string>
+    <string name="step_2_title">2. Contacta por WhatsApp</string>
+    <string name="step_2_desc">Conversa directo con el profesional, cotiza en pesos (RD$) y coordina la visita.</string>
+    <string name="step_3_title">3. Contrata</string>
+    <string name="step_3_desc">Recibe el servicio con tranquilidad y haz seguimiento desde tu espacio.</string>
+    <string name="error_generic">Ocurrió un error inesperado. Inténtalo de nuevo.</string>
+    <string name="sign_out_label">Cerrar sesión</string>
+</resources>

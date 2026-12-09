@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile for a ServicioRD user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Display name of the user." },
+        "city": { "type": "string", "description": "Preferred city/province in Dominican Republic." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "ServiceListing": {
+      "title": "ServiceListing",
+      "description": "A local service published on the ServicioRD marketplace.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the publisher." },
+        "providerName": { "type": "string", "description": "Name of the professional or business." },
+        "title": { "type": "string", "description": "Service headline." },
+        "category": {
+          "type": "string",
+          "enum": [
+            "ELECTRICIDAD",
+            "PLOMERIA",
+            "AIRE_ACONDICIONADO",
+            "LIMPIEZA",
+            "PINTURA",
+            "CARPINTERIA",
+            "ALBANILERIA",
+            "JARDINERIA",
+            "MUDANZAS",
+            "MECANICA",
+            "ELECTRODOMESTICOS"
+          ]
+        },
+        "city": { "type": "string", "description": "City or province in República Dominicana." },
+        "description": { "type": "string", "description": "Detailed description of the service." },
+        "businessWhatsapp": { "type": "string", "description": "Public business WhatsApp phone number." },
+        "priceFromDop": { "type": "integer", "description": "Starting price in Dominican Pesos (DOP)." },
+        "priceUnit": {
+          "type": "string",
+          "enum": ["POR_SERVICIO", "POR_HORA", "DESDE", "A_CONVENIR"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC", "PRIVATE"]
+        },
+        "ratingAvg": { "type": "number", "description": "Average rating from 0 to 5." },
+        "reviewCount": { "type": "integer", "description": "Total number of reviews." },
+        "verified": { "type": "boolean", "description": "Whether the provider is verified." },
+        "featured": { "type": "boolean", "description": "Whether the provider is featured." },
+        "experienceYears": { "type": "integer", "description": "Optional years of experience." },
+        "responseTime": { "type": "string", "description": "Optional typical response time label." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "providerName",
+        "title",
+        "category",
+        "city",
+        "description",
+        "businessWhatsapp",
+        "priceFromDop",
+        "priceUnit",
+        "visibility",
+        "ratingAvg",
+        "reviewCount",
+        "verified",
+        "featured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FavoriteService": {
+      "title": "FavoriteService",
+      "description": "A bookmarked service saved by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "serviceId": { "type": "string", "description": "ID of the bookmarked service." },
+        "title": { "type": "string", "description": "Service title snapshot." },
+        "providerName": { "type": "string", "description": "Provider name snapshot." },
+        "category": { "type": "string", "description": "Service category key." },
+        "city": { "type": "string", "description": "Service city." },
+        "priceFromDop": { "type": "integer", "description": "Starting price in DOP." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on save." }
+      },
+      "required": ["serviceId", "title", "providerName", "category", "city", "priceFromDop", "createdAt"]
+    },
+    "ServiceContract": {
+      "title": "ServiceContract",
+      "description": "Tracks a user's WhatsApp contact and hiring status for a service.",
+      "type": "object",
+      "properties": {
+        "serviceId": { "type": "string", "description": "ID of the contacted service." },
+        "serviceTitle": { "type": "string", "description": "Title of the service." },
+        "providerName": { "type": "string", "description": "Name of the professional." },
+        "category": { "type": "string", "description": "Service category key." },
+        "city": { "type": "string", "description": "City in RD." },
+        "businessWhatsapp": { "type": "string", "description": "Business WhatsApp number." },
+        "priceFromDop": { "type": "integer", "description": "Estimated starting price in DOP." },
+        "status": { "type": "string", "enum": ["CONTACTED", "HIRED", "COMPLETED"] },
+        "notes": { "type": "string", "description": "Optional user notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "serviceId",
+        "serviceTitle",
+        "providerName",
+        "category",
+        "city",
+        "businessWhatsapp",
+        "priceFromDop",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile document keyed by auth UID."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceListing" },
+      "description": "Marketplace service listings published by ServicioRD users."
+    },
+    "/users/{userId}/favorites/{serviceId}": {
+      "schema": { "$ref": "#/entities/FavoriteService" },
+      "description": "User-saved favorite services."
+    },
+    "/users/{userId}/contracts/{contractId}": {
+      "schema": { "$ref": "#/entities/ServiceContract" },
+      "description": "User hiring and WhatsApp contact tracking records."
+    }
+  }
+}

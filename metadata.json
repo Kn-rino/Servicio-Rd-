@@ -1,0 +1,6 @@
+{
+  "name": "ServicioRD",
+  "description": "Marketplace de servicios locales en República Dominicana para encontrar, contactar por WhatsApp y contratar profesionales verificados.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
